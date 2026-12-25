@@ -1,4 +1,4 @@
--- Business rule: quantity > 0 => confirmation = 'OK'
-SELECT COUNT(*) AS invalid_cnt
-FROM gs.`gs://products-dev-silver/company_products_sale`
-WHERE quantity > 0 AND confirmation <> 'OK';
+SELECT COUNT(*) AS violation_count
+FROM main.default.company_products_sale
+WHERE quantity > 0 AND confirmation <> 'OK'
+HAVING COUNT(*) = 0;

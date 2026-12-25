@@ -10,6 +10,9 @@ permissions:
   id-token: write
   contents: read
 
+env:
+  TF_IN_AUTOMATION: "true"
+
 jobs:
   terraform:
     runs-on: ubuntu-latest
@@ -20,20 +23,24 @@ jobs:
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_wrapper: false
 
       - name: Authenticate to GCP via OIDC
         id: auth
         uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: "projects/831778808547/locations/global/workloadIdentityPools/github-pool/providers/github-provider"
-          service_account: "magenta-dataflow-account@buoyant-notch-419015.iam.gserviceaccount.com"
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
 
       - name: Configure GCP SDK
         uses: google-github-actions/setup-gcloud@v2
 
       - name: Init Terraform
         working-directory: ./terraform
-        run: terraform init
+        env:
+          GOOGLE_OAUTH_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: terraform init -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}"
 
       - name: Terraform Format
         working-directory: ./terraform
@@ -44,18 +51,38 @@ jobs:
         run: terraform validate
 
       - name: Run Bronze Unit Tests
-        working-directory: ./utest/bronze
         run: |
-          pip install pyspark pytest
-          pip install -r requirements.txt
+          python -m pip install -r requirements.txt pyspark==3.5.0 pytest==8.3.5
           pytest utest/bronze -q
 
       - name: Terraform Plan
         if: github.event_name == 'pull_request'
         working-directory: ./terraform
+        env:
+          TF_VAR_gcp_project_id: ${{ secrets.GCP_PROJECT_ID }}
+          TF_VAR_gcp_project_number: ${{ secrets.GCP_PROJECT_NUMBER }}
+          TF_VAR_gcp_service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          TF_VAR_bronze_bucket: ${{ secrets.BRONZE_BUCKET }}
+          TF_VAR_silver_bucket: ${{ secrets.SILVER_BUCKET }}
+          TF_VAR_databricks_host: ${{ secrets.DATABRICKS_HOST }}
+          TF_VAR_databricks_pat: ${{ secrets.DATABRICKS_TOKEN }}
+          TF_VAR_cloud_sql_instance: ${{ secrets.CLOUD_SQL_INSTANCE }}
+          TF_VAR_db_username_secret: ${{ secrets.DB_USERNAME_SECRET }}
+          TF_VAR_db_password_secret: ${{ secrets.DB_PASSWORD_SECRET }}
         run: terraform plan -no-color
 
       - name: Terraform Apply
         if: github.ref == 'refs/heads/main'
         working-directory: ./terraform
+        env:
+          TF_VAR_gcp_project_id: ${{ secrets.GCP_PROJECT_ID }}
+          TF_VAR_gcp_project_number: ${{ secrets.GCP_PROJECT_NUMBER }}
+          TF_VAR_gcp_service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          TF_VAR_bronze_bucket: ${{ secrets.BRONZE_BUCKET }}
+          TF_VAR_silver_bucket: ${{ secrets.SILVER_BUCKET }}
+          TF_VAR_databricks_host: ${{ secrets.DATABRICKS_HOST }}
+          TF_VAR_databricks_pat: ${{ secrets.DATABRICKS_TOKEN }}
+          TF_VAR_cloud_sql_instance: ${{ secrets.CLOUD_SQL_INSTANCE }}
+          TF_VAR_db_username_secret: ${{ secrets.DB_USERNAME_SECRET }}
+          TF_VAR_db_password_secret: ${{ secrets.DB_PASSWORD_SECRET }}
         run: terraform apply -auto-approve

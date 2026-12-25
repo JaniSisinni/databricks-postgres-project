@@ -1,0 +1,40 @@
+bundle:
+  name: databricks-postgres-project
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    default: "main"
+  schema:
+    default: "default"
+  bronze_bucket:
+    default: "gs://products-dev-bronze"
+  silver_bucket:
+    default: "gs://products-dev-silver"
+  notification_email:
+    default: "user@company.de"
+  db_name:
+    default: "bautchope"
+  jdbc_host:
+    default: ""
+  jdbc_port:
+    default: "5432"
+  cloud_sql_instance:
+    default: ""
+  cloud_sql_proxy_port:
+    default: "5432"
+  node_type_id:
+    default: "Standard_DS3_v2"
+
+targets:
+  dev:
+    default: true
+    mode: development
+    variables:
+      bronze_bucket: "gs://products-dev-bronze-dev"
+      silver_bucket: "gs://products-dev-silver-dev"
+
+  prod:
+    mode: production

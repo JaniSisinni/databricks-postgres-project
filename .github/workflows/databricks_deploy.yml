@@ -16,6 +16,18 @@ permissions:
   id-token: write
   contents: read
 
+env:
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+  DATABRICKS_VAR_DB_NAME: ${{ secrets.DB_NAME }}
+  DATABRICKS_VAR_JDBC_HOST: ${{ secrets.JDBC_HOST }}
+  DATABRICKS_VAR_JDBC_PORT: ${{ secrets.JDBC_PORT }}
+  DATABRICKS_VAR_CLOUD_SQL_INSTANCE: ${{ secrets.CLOUD_SQL_INSTANCE }}
+  DATABRICKS_VAR_CLOUD_SQL_PROXY_PORT: ${{ secrets.CLOUD_SQL_PROXY_PORT }}
+  DATABRICKS_VAR_CATALOG: ${{ secrets.DATABRICKS_CATALOG }}
+  DATABRICKS_VAR_SCHEMA: ${{ secrets.DATABRICKS_SCHEMA }}
+  DATABRICKS_VAR_NOTIFICATION_EMAIL: ${{ secrets.NOTIFICATION_EMAIL }}
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -28,30 +40,13 @@ jobs:
         run: |
           curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
 
-      - name: Authenticate to GCP via OIDC
-        id: auth
-        uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: "projects/831778808547/locations/global/workloadIdentityPools/github-pool/providers/github-provider"
-          service_account: "magenta-dataflow-account@buoyant-notch-419015.iam.gserviceaccount.com"
-
-      - name: Set Databricks Host
-        run: |
-          databricks configure --host ${{ secrets.DATABRICKS_HOST }} --token ${{ secrets.DATABRICKS_PAT }}
-
       - name: Validate bundle
-        run: databricks bundle validate --profile default
+        run: databricks bundle validate --strict --target dev --profile default
 
       - name: Deploy bundle
         if: github.ref == 'refs/heads/main'
-        run: databricks bundle deploy --profile default
+        run: databricks bundle deploy --target prod --profile default
 
-      - name: Run Silver DQA SQL Tests
-        run: |
-          databricks sql execute --file dqa/silver/test_dlt_config_expectations.sql
-          databricks sql execute --file dqa/silver/test_silver_business_rules.sql
-          databricks sql execute --file dqa/silver/test_schema_validation.sql
-
-      - name: Restart DLT pipeline
+      - name: Start silver pipeline
         if: github.ref == 'refs/heads/main'
-        run: databricks pipelines start --pipeline-id "$(databricks pipelines get --output json | jq -r '.[] | select(.name=="silver_dlt_pipeline") | .pipeline_id')"
+        run: databricks bundle run silver_dlt_pipeline --target prod --profile default

@@ -1,7 +1,3 @@
-output "bronze_job_id" {
-  value = databricks_job.bronze_ingest_job.id
-}
-
-output "dlt_pipeline_id" {
-  value = databricks_pipeline.silver_dlt_pipeline.id
+output "cloud_sql_proxy_path" {
+  value = databricks_dbfs_file.cloud_sql_proxy.path
 }

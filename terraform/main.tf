@@ -1,3 +1,5 @@
-module "bronze" {
-  source = "./"
+terraform {
+  backend "gcs" {
+    prefix = "databricks-postgres-project"
+  }
 }

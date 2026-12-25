@@ -1,0 +1,43 @@
+resources:
+  jobs:
+    bronze_ingest_job:
+      name: bronze_ingest_job
+      performance_target: STANDARD
+      tags:
+        aidevkit_project: databricks-postgres-project
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: "Europe/Berlin"
+        pause_status: "UNPAUSED"
+      email_notifications:
+        on_success:
+          - "${var.notification_email}"
+        on_failure:
+          - "${var.notification_email}"
+      tasks:
+        - task_key: bronze_ingestion
+          spark_python_task:
+            python_file: ../notebooks/bronze/bronze_ingest.py
+            parameters:
+              - "--config"
+              - "../config/bronze_config.yml"
+          job_cluster_key: bronze_cluster
+          libraries:
+            - pypi:
+                package: "PyYAML==6.0.2"
+      job_clusters:
+        - job_cluster_key: bronze_cluster
+          new_cluster:
+            spark_version: "16.4.x-scala2.12"
+            node_type_id: "${var.node_type_id}"
+            num_workers: 1
+            spark_env_vars:
+              BRONZE_CONFIG_PATH: "../config/bronze_config.yml"
+              DB_NAME: "${var.db_name}"
+              JDBC_HOST: "${var.jdbc_host}"
+              JDBC_PORT: "${var.jdbc_port}"
+              CLOUD_SQL_INSTANCE: "${var.cloud_sql_instance}"
+              CLOUD_SQL_PROXY_PORT: "${var.cloud_sql_proxy_port}"
+            init_scripts:
+              - dbfs:
+                  destination: "dbfs:/databricks/init/cloud_sql_proxy.sh"

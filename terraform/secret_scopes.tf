@@ -3,17 +3,13 @@ resource "databricks_secret_scope" "gcp" {
   initial_manage_principal = "users"
 }
 
-resource "google_secret_manager_secret_version" "username" {
-  secret = "projects/${var.gcp_project_number}/secrets/project-products"
-}
-
 data "google_secret_manager_secret_version" "db_username" {
-  secret  = "projects/${var.gcp_project_number}/secrets/project-products"
+  secret  = var.db_username_secret
   version = "latest"
 }
 
 data "google_secret_manager_secret_version" "db_password" {
-  secret  = "projects/${var.gcp_project_number}/secrets/project-products"
+  secret  = var.db_password_secret
   version = "latest"
 }
 

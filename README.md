@@ -152,3 +152,32 @@ pyyaml
 
 4. Bronze + Silver pipelines are ready immediately.
 
+## 9. CI/CD configuration
+
+Configure these GitHub repository secrets before deployment:
+
+- `GCP_PROJECT_ID`
+- `GCP_PROJECT_NUMBER`
+- `GCP_SERVICE_ACCOUNT`
+- `GCP_WORKLOAD_IDENTITY_PROVIDER`
+- `TF_STATE_BUCKET`
+- `BRONZE_BUCKET`
+- `SILVER_BUCKET`
+- `DATABRICKS_HOST`
+- `DATABRICKS_TOKEN`
+- `CLOUD_SQL_INSTANCE`
+- `DB_USERNAME_SECRET`
+- `DB_PASSWORD_SECRET`
+
+Terraform state is stored in GCS. Databricks resources are owned by the bundle
+under `databricks.yml`; do not deploy the removed Terraform job and pipeline
+resources.
+
+```mermaid
+flowchart LR
+  CloudSQL[(GCP Cloud SQL)] -->|JDBC + IAM proxy| Bronze[Bronze Delta tables]
+  Bronze -->|GCS external storage| BronzeGCS[(GCS Bronze)]
+  BronzeGCS -->|Spark Declarative Pipeline| Silver[Silver materialized view]
+  Silver -->|Published pipeline output| Consumers
+```
+

@@ -23,11 +23,11 @@ provider "databricks" {
 }
 
 provider "google" {
-  project = var.gcp_project_id
+  project                     = var.gcp_project_id
   impersonate_service_account = var.gcp_service_account
 }
 
 provider "google-beta" {
-  project = var.gcp_project_id
+  project                     = var.gcp_project_id
   impersonate_service_account = var.gcp_service_account
 }

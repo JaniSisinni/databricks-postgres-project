@@ -1,1 +1,1 @@
-DESCRIBE TABLE gs.`gs://products-dev-silver/company_products_sale`;
+DESCRIBE TABLE main.default.company_products_sale;
