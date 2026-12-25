@@ -23,10 +23,18 @@ variable "databricks_host" {
 }
 
 variable "databricks_pat" {
-  type = string
+  type      = string
+  sensitive = true
 }
 
 variable "cloud_sql_instance" {
   type = string
-  default = "products-dev-7789:europe-west3:products-dev-f33"
+}
+
+variable "db_username_secret" {
+  type = string
+}
+
+variable "db_password_secret" {
+  type = string
 }

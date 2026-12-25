@@ -1,0 +1,24 @@
+resources:
+  pipelines:
+    silver_dlt_pipeline:
+      name: silver_dlt_pipeline
+      serverless: true
+      continuous: false
+      channel: current
+      edition: ADVANCED
+      catalog: ${var.catalog}
+      schema: ${var.schema}
+      photon: true
+      libraries:
+        - file:
+            path: ../notebooks/silver_dlt/dlt_pipeline.sql
+      configuration:
+        pipeline.trigger.interval: "24h"
+      notifications:
+        - alerts:
+            - on-update-failure
+            - on-update-fatal-failure
+          email_recipients:
+            - ${var.notification_email}
+      tags:
+        aidevkit_project: databricks-postgres-project

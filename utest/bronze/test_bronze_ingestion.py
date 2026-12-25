@@ -1,21 +1,14 @@
-import pytest
-from unittest.mock import patch, MagicMock
-from pyspark.sql.functions import col
-import json
-import os
+from unittest.mock import patch
 
-from src.common.helpers import (
-    get_last_ingested_value,
-    update_ingestion_checkpoint
-)
+import pytest
+from pyspark.sql.functions import col
+
+from src.common.helpers import get_last_ingested_value, update_ingestion_checkpoint
+
 
 # Incremental ingestion tests
 def test_incremental_filtering(spark):
-    data = [
-        {"id": 1, "sale_num": 10},
-        {"id": 2, "sale_num": 11},
-        {"id": 5, "sale_num": 12}
-    ]
+    data = [{"id": 1, "sale_num": 10}, {"id": 2, "sale_num": 11}, {"id": 5, "sale_num": 12}]
 
     df = spark.createDataFrame(data)
 
@@ -28,9 +21,7 @@ def test_incremental_filtering(spark):
 
 # Schema inference tests
 def test_schema_inference(spark):
-    data = [
-        {"id": 1, "sale_num": 10, "product_name": "X", "quantity": 4}
-    ]
+    data = [{"id": 1, "sale_num": 10, "product_name": "X", "quantity": 4}]
     df = spark.createDataFrame(data)
 
     expected_columns = ["id", "sale_num", "product_name", "quantity"]
@@ -65,3 +56,10 @@ def test_error_missing_column(spark):
 
     with pytest.raises(Exception):
         df.select("sale_num").collect()
+
+
+def test_empty_dataframe(spark):
+    schema = "id INT, sale_num INT"
+    df = spark.createDataFrame([], schema)
+
+    assert df.count() == 0

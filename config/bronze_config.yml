@@ -1,7 +1,7 @@
 source:
-  db_name: "bautchope"
-  jdbc_host: "192.0.0.1"
-  jdbc_port: "30999"
+  db_name: "${DB_NAME}"
+  jdbc_host: "${JDBC_HOST}"
+  jdbc_port: "${JDBC_PORT}"
   tables:
     - "products"
     - "customers"
